@@ -41,6 +41,24 @@ function transform_params(::Type{pharmaPCSAFT},params,components)
     return params
 end
 
+# Unlike PCSAFT, pharmaPCSAFT applies k(T) at evaluation time. The stored
+# dispersion energy must remain independent of both interaction coefficients.
+function get_k(model::pharmaPCSAFTModel)
+    return copy(model.params.k.values), copy(model.params.kT.values)
+end
+
+function set_k!(model::pharmaPCSAFTModel, k)
+    return set_k!(model, k, FillArrays.Zeros(length(model), length(model)))
+end
+
+function set_k!(model::pharmaPCSAFTModel, k::AbstractMatrix, kT::AbstractMatrix)
+    check_arraysize(model, k)
+    check_arraysize(model, kT)
+    copyto!(model.params.k.values, k)
+    copyto!(model.params.kT.values, kT)
+    return model
+end
+
 export pharmaPCSAFT
 
 """
@@ -76,7 +94,11 @@ export pharmaPCSAFT
 - `idealmodel`: Ideal Model
 ## Description
 Perturbed-Chain SAFT (PC-SAFT), with T dependent kij and water correlation [2] for segment diameter.
-For using the water's sigma correlation, `water08` should be selected instead of `water`.
+The unlike dispersion correction is `k[i,j] + kT[i,j]*T` with `T` in kelvin.
+Use `Clapeyron.get_k(model)` to obtain copies of the intercept and slope matrices,
+and `Clapeyron.set_k!(model, k, kT)` to update them without rebuilding the model.
+`Clapeyron.set_k!(model, k)` sets constant interactions (all slopes zero).
+The water segment-diameter correlation is active for either `water` or `water08`.
 ## References
 1. Paus, R., Ji, Y., Vahle, L., & Sadowski, G. (2015). Predicting the solubility advantage of amorphous pharmaceuticals: A novel thermodynamic approach. Molecular Pharmaceutics, 12(8), 2823–2833. [doi:10.1021/mp500824d](https://doi.org/10.1021/mp500824d)
 2. Cameretti, L. F., & Sadowski, G. (2008). Modeling of aqueous amino acid and polypeptide solutions with PC-SAFT. Genie Des Procedes [Chemical Engineering and Processing], 47(6), 1018–1025. [doi:10.1016/j.cep.2007.02.034](https://doi.org/10.1016/j.cep.2007.02.034)

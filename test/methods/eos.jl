@@ -19,6 +19,47 @@
     @test Clapeyron.volume(mod_phsft,p_c,T,y,phase = :v) ≈ 0.0009700986016167609 rtol = 1E-6
 end
 
+@testset "pharmaPCSAFT binary interaction updates" begin
+    components = ["methane", "ethane"]
+    k0 = [0.0 0.13; 0.13 0.0]
+    kT = [0.0 2e-4; 2e-4 0.0]
+    unlike = """Clapeyron Database File
+    PCSAFT Unlike Parameters
+    species1,species2,k,kT
+    methane,ethane,0.13,0.0002
+    """
+    m = pharmaPCSAFT(components; userlocations = [unlike])
+    @test Clapeyron.get_k(m) == (k0, kT)
+    k, slope = Clapeyron.get_k(m)
+    k[1,2] = k[2,1] = 0.04
+    slope[1,2] = slope[2,1] = -1e-4
+    @test Clapeyron.get_k(m) == (k0, kT) # editing copies does not edit m
+    @test_throws DimensionMismatch Clapeyron.set_k!(m, k, zeros(3,3))
+    @test Clapeyron.get_k(m) == (k0, kT)
+    Clapeyron.set_k!(m, k, slope)
+    @test Clapeyron.get_k(m) == (k, slope)
+
+    # At each temperature, ordinary PCSAFT with the instantaneous interaction
+    # must agree for these non-associating components.
+    V, z = 1e-4, [0.4, 0.6]
+    static = PCSAFT(components)
+    function reference(T)
+        Clapeyron.set_k!(static, k + T*slope)
+        return Clapeyron.a_res(static, V, T, z)
+    end
+    for T in (270.0, 330.0)
+        @test Clapeyron.a_res(m, V, T, z) ≈ reference(T)
+    end
+    h = 1e-3
+    dT = Clapeyron.ForwardDiff.derivative(t -> Clapeyron.a_res(m, V, t, z), 300.0)
+    @test dT ≈ (reference(300+h) - reference(300-h))/(2h) rtol = 1e-7
+
+    Clapeyron.set_k!(m, k)
+    @test Clapeyron.get_k(m) == (k, zeros(2,2))
+    Clapeyron.set_k!(static, k)
+    @test Clapeyron.a_res(m, V, 300.0, z) ≈ Clapeyron.a_res(static, V, 300.0, z)
+end
+
 @testset "LJSAFT methods, single components" begin
     system = LJSAFT(["ethanol"])
     p = 1e5

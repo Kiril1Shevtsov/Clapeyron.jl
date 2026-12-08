@@ -88,6 +88,25 @@
         @test model isa EoSModel
     end
 
+    @testset "Independent default binary salts" begin
+        model = ePCSAFT(["water"],["sodium","potassium","calcium","chloride","sulfate"])
+        salts = Clapeyron.auto_binary_salts(model)
+        @test first.(salts) == ["sodium.chloride","2sodium.sulfate",
+                                "potassium.chloride","calcium.2chloride"]
+        ν = Clapeyron.salt_stoichiometry(model)
+        @test ν == [1 0 0 1 0; 2 0 0 0 1; 0 1 0 1 0; 0 0 1 2 0]
+        @test ν * [1,1,2,-1,-2] == zeros(4)
+
+        x = molality_to_composition(model,salts,[0.2,0.15,0.3,0.4])
+        default_salt_param = Clapeyron.SaltParam(model)
+        w = Clapeyron.to_salt(default_salt_param,x)
+        @test Clapeyron.to_ion(default_salt_param,w) ≈ x
+
+        # Preserve the established order when the old prefix is already a tree.
+        bipartite = Clapeyron.auto_binary_salts([1,2,-1,-2],["Na","Ca","Cl","SO4"])
+        @test first.(bipartite) == ["Na.Cl","2Na.SO4","Ca.2Cl"]
+    end
+
     @testset "Liquid State Theory" begin
         model = LS([("polymer", ["+"=>10, "-"=>10], [("+","-")=>1, ("+","+")=>4, ("-","-")=>4]),
                    ("counterion", ["-"=>1], [])])

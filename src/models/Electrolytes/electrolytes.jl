@@ -166,14 +166,10 @@ function auto_binary_salts(Z,comps)
     n_ions == 0 && return res
     Z_minus = findall(<(0),Z)
     Z_plus = findall(>(0),Z)
-    k = 0 #n ions form n-1 independent salts
     for i in eachindex(Z_plus)
         Zi = Z[Z_plus[i]]
         comp_i = comps[Z_plus[i]]
-        k == (n_ions - 1) && break
         for j in eachindex(Z_minus)
-            k == (n_ions - 1) && break
-            k += 1
             Zj = Z[Z_minus[j]]
             comp_j = comps[Z_minus[j]]
             Zij = lcm(abs(Zi),abs(Zj))
@@ -183,6 +179,9 @@ function auto_binary_salts(Z,comps)
             ccj = isone(cj) ? "" : string(cj)
             salt_ij = cci * comp_i * "." *  ccj * comp_j
             push!(res,(salt_ij,[comp_i => ci,comp_j => cj]))
+            # The first cation joins every anion; each remaining cation
+            # attaches to the first anion. The ion-pair graph is a tree.
+            i == 1 || break
         end
     end
     return res
@@ -208,7 +207,9 @@ A vector of tuples, where each tuple contains:
 This function generates `n-1` independent binary salts from `n` ions by pairing cations with anions. 
 The stoichiometric coefficients are determined by the least common multiple (LCM) of the absolute charges to ensure electroneutrality.
 
-For a system with multiple cations and anions, salts are created by iterating through cation-anion pairs until `n-1` salts are formed, which is the number of independent salts needed to describe an `n`-ion system.
+For multiple cations and anions, the first cation is paired with every anion in
+component order. Each subsequent cation is paired only with the first anion,
+again in component order. This spans all ions without introducing dependent salts.
 
 # Examples
 ```julia

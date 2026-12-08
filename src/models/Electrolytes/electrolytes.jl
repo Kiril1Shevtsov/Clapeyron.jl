@@ -63,7 +63,10 @@ end
     molality_to_composition(model::ElectrolyteModel,m,zsolv = SA[1.0])
 
 Converts molality (mol·kg⁻¹) to composition for a given model, salts, molality, and solvent composition.
-If no `salts` argument is specified, the salt pairings will be created via [`Clapeyron.auto_binary_salts`](@ref).
+If no `salts` argument is specified, pass one molality per salt, in the order
+returned by [`Clapeyron.auto_binary_salts`](@ref). Pass `salts` explicitly to
+specify different pairings or a different order. A single salt can also be
+specified with a scalar molality.
 `zsolv` is the mole fraction of solvent components (in a salt-free basis).
 """
 function molality_to_composition(model::ElectrolyteModel,salts::Union{AbstractVector,GroupParam},m,zsolv=SA[1.],ν = salt_stoichiometry(model,salts))
@@ -100,8 +103,18 @@ function molality_to_composition(model::ElectrolyteModel,salts::Union{AbstractVe
     #return vcat(x_solv,x_ions)
 end
 
-function molality_to_composition(model::ElectrolyteModel,m,zsolv=SA[1.0],ν = nothing)
+function molality_to_composition(model::ElectrolyteModel,m::AbstractVector{<:Number},zsolv=SA[1.0],ν = nothing)
     salts = auto_binary_salts(model)
+    length(m) == length(salts) || throw(DimensionMismatch(
+        "expected $(length(salts)) molalities for the automatically generated salts, got $(length(m))"))
+    return _molality_to_composition(model,salts,m,zsolv,ν)
+end
+
+function molality_to_composition(model::ElectrolyteModel,m,zsolv=SA[1.0],ν = nothing)
+    return _molality_to_composition(model,auto_binary_salts(model),m,zsolv,ν)
+end
+
+function _molality_to_composition(model,salts,m,zsolv,ν)
     if isnothing(ν)
         return molality_to_composition(model,salts,m,zsolv)
     else

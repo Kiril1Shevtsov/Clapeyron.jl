@@ -33,6 +33,21 @@
         @test Clapeyron.a_res(system, V, T, z) ≈ -1.0037641675166717 rtol = 1e-6
     end
 
+    @testset "Composition from vector molalities" begin
+        single = ePCSAFT(["water"],["sodium","chloride"])
+        @test molality_to_composition(single,[m]) ≈ molality_to_composition(single,m)
+
+        mixed = ePCSAFT(["water"],["sodium","potassium","chloride"])
+        salts = [("NaCl",["sodium"=>1,"chloride"=>1]),
+                 ("KCl",["potassium"=>1,"chloride"=>1])]
+        molalities = [0.4,0.6]
+        expected = molality_to_composition(mixed,salts,molalities)
+        @test molality_to_composition(mixed,molalities) ≈ expected
+        @test molality_to_composition(mixed,view(molalities,:),[1.0]) ≈ expected
+        @test_throws DimensionMismatch molality_to_composition(mixed,[0.4])
+        @test_throws DimensionMismatch molality_to_composition(mixed,[0.4,0.6,1.0])
+    end
+
     @testset "eSAFTVRMie" begin
         system = eSAFTVRMie(["water"],["sodium","chloride"])
         salts = [("sodium chloride",["sodium"=>1,"chloride"=>1])]

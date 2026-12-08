@@ -355,6 +355,22 @@ function comps_in_equilibria(components,not_in_w)::Vector{Bool}
     return res
 end
 
+# Evaluate exclusions after reduction to the populated components. The
+# incipient phase cannot have mole fractions summing to one if every
+# component that remains in the problem is excluded from that phase.
+function no_incipient_components(model,method,::Val{field}) where field
+    hasfield(typeof(method),field) || return false
+    excluded = getfield(method,field)
+    return !isnothing(excluded) && all(c -> c in excluded,component_list(model))
+end
+
+function no_bubbledew_result(model,spec,z,units,spec_unit)
+    z0 = zero(Base.promote_eltype(model,spec,z))
+    nan = z0/z0
+    return with_output_unit(nan,units,spec_unit),with_output_unit(nan,units,volume),
+           with_output_unit(nan,units,volume),Vector(z)*nan
+end
+
 include("fugacity.jl")
 include("rachford_rice.jl")
 include("bubble_point.jl")

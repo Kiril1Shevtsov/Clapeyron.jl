@@ -455,6 +455,10 @@ function bubble_pressure(model::EoSModel, _T, _x::AbstractVector, method::Thermo
     T = float(T)
     verbose = get_verbosity(method)
     _model_r,idx_r = index_reduction(model,x)
+    if no_incipient_components(_model_r,method,Val(:nonvolatiles))
+        verbose && @info "bubble_pressure: no components allowed in the incipient phase."
+        return no_bubbledew_result(_model_r,T,x,(UNIT_TYPE,output),pressure)
+    end
     if length(_model_r)==1 && !is_pseudo_pure(model)
         (P_sat,v_l,v_v) = saturation_pressure(_model_r,T)
         return with_output_unit(P_sat,(UNIT_TYPE,output),pressure),with_output_unit(v_l,(UNIT_TYPE,output),volume),with_output_unit(v_v,(UNIT_TYPE,output),volume),Vector{eltype(x)}(x)
@@ -658,6 +662,10 @@ function bubble_temperature(model::EoSModel, _p, _x::AbstractVector, method::The
     p = float(p)
     verbose = get_verbosity(method)
     _model_r,idx_r = index_reduction(model,x)
+    if no_incipient_components(_model_r,method,Val(:nonvolatiles))
+        verbose && @info "bubble_temperature: no components allowed in the incipient phase."
+        return no_bubbledew_result(_model_r,p,x,(UNIT_TYPE,output),temperature)
+    end
     if length(_model_r) == 1 && !is_pseudo_pure(model)
         (T_sat,v_l,v_v) = saturation_temperature(_model_r,p)
         return with_output_unit(T_sat,(UNIT_TYPE,output),temperature),with_output_unit(v_l,(UNIT_TYPE,output),volume),with_output_unit(v_v,(UNIT_TYPE,output),volume),Vector{eltype(x)}(x)

@@ -1015,6 +1015,39 @@ end
     @test Clapeyron.Solvers.derivative(fh_x,1.) ≈ -41038.85252193186 rtol = 1e-6
 end
 
+@testset "Bubble and dew points with no eligible incipient component" begin
+    binary = PR(["propane","n-butane"])
+    pure = PR(["n-butane"])
+    absent = Clapeyron.SVector(0.0,1.0)
+    forbidden = ["n-butane"]
+    cases = ((bubble_pressure, 300.0, ChemPotBubblePressure(nonvolatiles=forbidden),
+              FugBubblePressure(nonvolatiles=forbidden), saturation_pressure, :nonvolatiles),
+             (bubble_temperature, 1e5, ChemPotBubbleTemperature(nonvolatiles=forbidden),
+              FugBubbleTemperature(nonvolatiles=forbidden), saturation_temperature, :nonvolatiles),
+             (dew_pressure, 300.0, ChemPotDewPressure(noncondensables=forbidden),
+              FugDewPressure(noncondensables=forbidden), saturation_pressure, :noncondensables),
+             (dew_temperature, 1e5, ChemPotDewTemperature(noncondensables=forbidden),
+              FugDewTemperature(noncondensables=forbidden), saturation_temperature, :noncondensables))
+    for (solver,spec,chempot,fugacity,saturation,option) in cases
+        for (model,z,method) in ((binary,absent,chempot), (binary,absent,fugacity),
+                                 (pure,[1.0],chempot), (pure,[1.0],fugacity))
+            prop,vl,vv,w = solver(model,spec,z,method)
+            @test all(isnan,(prop,vl,vv))
+            @test length(w)==length(z) && all(isnan,w)
+        end
+        prop,vl,vv,w = solver(binary,spec,absent; NamedTuple{(option,)}((["propane"],))...)
+        @test [prop,vl,vv] ≈ collect(saturation(pure,spec))
+        @test w == absent
+
+        # With both solutes present and neither eligible, fail before trying
+        # to construct a flash model for an empty incipient phase.
+        exclusions = NamedTuple{(option,)}((["propane","n-butane"],))
+        prop,vl,vv,w = solver(binary,spec,[0.2,0.8]; exclusions...)
+        @test all(isnan,(prop,vl,vv))
+        @test length(w)==2 && all(isnan,w)
+    end
+end
+
 @testset verbose = true "bubble/dew point algorithms" begin
     system1 = PCSAFT(["methanol","cyclohexane"])
     p = 1e5

@@ -144,6 +144,10 @@ function dew_pressure(model::EoSModel, _T, _y::AbstractVector, method::Thermodyn
     T = float(T)
     verbose = get_verbosity(method)
     _model_r,idx_r = index_reduction(model,y)
+    if no_incipient_components(_model_r,method,Val(:noncondensables))
+        verbose && @info "dew_pressure: no components allowed in the incipient phase."
+        return no_bubbledew_result(_model_r,T,y,(UNIT_TYPE,output),pressure)
+    end
     if length(_model_r) == 1 && !is_pseudo_pure(model)
         (P_sat,v_l,v_v) = saturation_pressure(_model_r,T)
         return with_output_unit(P_sat,(UNIT_TYPE,output),pressure),with_output_unit(v_l,(UNIT_TYPE,output),volume),with_output_unit(v_v,(UNIT_TYPE,output),volume),Vector{eltype(y)}(y)
@@ -346,6 +350,10 @@ function dew_temperature(model::EoSModel,_p,_y::AbstractVector,method::Thermodyn
     p = float(p)
     verbose = get_verbosity(method)
     _model_r,idx_r = index_reduction(model,y)
+    if no_incipient_components(_model_r,method,Val(:noncondensables))
+        verbose && @info "dew_temperature: no components allowed in the incipient phase."
+        return no_bubbledew_result(_model_r,p,y,(UNIT_TYPE,output),temperature)
+    end
     if length(_model_r) == 1 && !is_pseudo_pure(model)
         (T_sat,v_l,v_v) = saturation_temperature(_model_r,p)
         return with_output_unit(T_sat,(UNIT_TYPE,output),temperature),with_output_unit(v_l,(UNIT_TYPE,output),volume),with_output_unit(v_v,(UNIT_TYPE,output),volume),Vector{eltype(y)}(y)

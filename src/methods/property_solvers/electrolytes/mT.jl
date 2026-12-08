@@ -52,13 +52,14 @@ m = [1.0]
 salts = [("sodium chloride",("sodium"=>1,"chloride"=>1))]
 γ± = mean_ionic_activity_coefficient_sat(model,salts,T,m)
 ```
-If multiple solvents are present, the composition of the solvent can be specified with the `zsolv` keyword argument.
+Supply one molality per salt, in the same order as the salts. For a single salt, a scalar molality is also accepted.
+For multiple solvents, pass the solvent composition as the final positional argument `zsolv`.
 """
-function mean_ionic_activity_coefficient_sat(model::ESElectrolyteModel,salts::Union{AbstractVector,GroupParam},T::Number,m::Number,zsolv=SA[1.])
+function mean_ionic_activity_coefficient_sat(model::ESElectrolyteModel,salts::Union{AbstractVector,GroupParam},T::Number,m::Union{Number,AbstractVector},zsolv=SA[1.])
     return mean_ionic_activity_coefficient(model,salts,zero(T),T,m,zsolv,true)
 end
 
-function mean_ionic_activity_coefficient_sat(model::ESElectrolyteModel,T::Number,m::Number,zsolv = SA[1.0])
+function mean_ionic_activity_coefficient_sat(model::ESElectrolyteModel,T::Number,m::Union{Number,AbstractVector},zsolv = SA[1.0])
     return mean_ionic_activity_coefficient_sat(model,auto_binary_salts(model),T,m,zsolv)
 end
 

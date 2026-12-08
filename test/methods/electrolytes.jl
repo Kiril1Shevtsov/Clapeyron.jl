@@ -29,6 +29,22 @@ kappa_649(z) = Clapeyron.debye_length(1.8e-5, 298.15, z, eps_r_649(z), [0.0, 1.0
         @test osmotic_coefficient_sat(system,salts,T,m)[1] ≈ 0.9300995995153606 rtol = 1e-5
     end
 
+    @testset "Saturated mean ionic activity with vector molalities" begin
+        @test mean_ionic_activity_coefficient_sat(system,T,[m]) ≈
+              mean_ionic_activity_coefficient_sat(system,salts,T,m)
+
+        mixed = ePCSAFT(["water"],["sodium","potassium","chloride"])
+        mixed_salts = [("NaCl",["sodium"=>1,"chloride"=>1]),
+                       ("KCl",["potassium"=>1,"chloride"=>1])]
+        molalities = [0.4,0.6]
+        x = molality_to_composition(mixed,mixed_salts,molalities)
+        psat = first(bubble_pressure(mixed,T,x))
+        ref = mean_ionic_activity_coefficient(mixed,mixed_salts,psat,T,molalities)
+        @test mean_ionic_activity_coefficient_sat(mixed,T,molalities) ≈ ref
+        @test mean_ionic_activity_coefficient_sat(mixed,reverse(mixed_salts),T,reverse(molalities)) ≈
+              reverse(ref; dims=1)
+    end
+
     @testset "critical points" begin
         model = LS([("polymer", ["+"=>10, "-"=>10], [("+","-")=>1, ("+","+")=>4, ("-","-")=>4]),
                    ("counterion", ["-"=>1], [])])

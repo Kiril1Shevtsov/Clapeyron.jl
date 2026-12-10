@@ -705,7 +705,7 @@ module VT0
                 helmholtz_energy = A, entropy = S, internal_energy = U,
                 enthalpy = U + pV, gibbs_energy = A + pV,
                 isochoric_heat_capacity = Cv, isobaric_heat_capacity = Cp,
-                isothermal_compressibility = κT, isobaric_expansivity = αp)
+                isothermal_compressibility = κT, isobaric_expansivity = αp, phases = 1)
     end
 
     chemical_potential(model,V,T,z=Clapeyron.SA[1.0]) = Clapeyron.VT_chemical_potential(model,V,T,z)
